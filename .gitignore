@@ -1,2 +1,4 @@
 dist
 **/*.coverprofile
+/termshot
+/termshot.exe

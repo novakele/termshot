@@ -25,7 +25,15 @@ To install with Homebrew on macOS or Linux:
 brew install homeport/tap/termshot
 ```
 
-See [Releases](https://github.com/homeport/termshot/releases/) for pre-compiled binaries for Darwin and Linux.
+See [Releases](https://github.com/homeport/termshot/releases/) for pre-compiled binaries for Linux, macOS and Windows.
+
+### Windows
+
+On Windows, `termshot` runs the command in a pseudo console (ConPTY), which
+requires Windows 10 (build 17763 / version 1809) or newer. Because Windows has
+no terminal-resize signal, the pseudo console keeps the size it is created with.
+Reading piped input (`somecmd | termshot`, or `--raw-read`) needs no pseudo
+console and works everywhere.
 
 ## Usage
 

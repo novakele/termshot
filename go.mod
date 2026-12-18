@@ -3,6 +3,7 @@ module github.com/homeport/termshot
 go 1.25.0
 
 require (
+	github.com/UserExistsError/conpty v0.1.4
 	github.com/creack/pty v1.1.24
 	github.com/esimov/stackblur-go v1.1.1
 	github.com/fogleman/gg v1.3.0
