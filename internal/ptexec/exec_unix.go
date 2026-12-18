@@ -98,17 +98,22 @@ func (c *PseudoTerminal) startPTY(cmd *exec.Cmd) (*os.File, error) {
 		return pty.Start(cmd)
 	}
 
-	size, err := pty.GetsizeFull(os.Stdout)
-	if err != nil {
-		// Obtaining terminal size is prone to error in CI systems, e.g. in
-		// GitHub Action setup or similar, so only fail if CI is not set
-		if !isCI() {
+	// Start from a reasonable default. Only when a dimension is left unfixed do
+	// we need to read the real terminal size for it, which requires a
+	// controlling terminal and therefore fails without one (e.g. in CI or when
+	// stdout is a pipe). When both dimensions are fixed, no query is needed.
+	size := &pty.Winsize{Rows: 25, Cols: 80}
+	if c.rows == 0 || c.cols == 0 {
+		current, err := pty.GetsizeFull(os.Stdout)
+		switch {
+		case err == nil:
+			size = current
+
+		// Obtaining the terminal size is prone to error in CI systems, e.g. in
+		// a GitHub Actions setup or similar, so only fail if CI is not set.
+		case !isCI():
 			return nil, fmt.Errorf("failed to get size: %w", err)
 		}
-
-		// For CI systems, assume a reasonable default even if the terminal
-		// size cannot be obtained through ioctl
-		size = &pty.Winsize{Rows: 25, Cols: 80}
 	}
 
 	// Overwrite rows if fixed value is configured
