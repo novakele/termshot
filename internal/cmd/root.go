@@ -110,6 +110,21 @@ window including all terminal colors and text decorations.
 			scaffold.DrawShadow(!val)
 		}
 
+		// Select the color theme (dark by default, or light)
+		//
+		if theme, err := cmd.Flags().GetString("theme"); err == nil {
+			switch theme {
+			case "dark":
+				// built-in default, nothing to do
+
+			case "light":
+				scaffold.Light(true)
+
+			default:
+				return fmt.Errorf("unknown theme %q: supported themes are \"dark\" and \"light\"", theme)
+			}
+		}
+
 		// Disable window decorations (buttons) if requested
 		//
 		if val, err := cmd.Flags().GetBool("no-decoration"); err == nil {
@@ -308,6 +323,7 @@ func init() {
 	rootCmd.Flags().IntP("padding", "p", 24, "set padding around the content inside window")
 	rootCmd.Flags().Bool("no-decoration", false, "do not draw window decorations")
 	rootCmd.Flags().Bool("no-shadow", false, "do not draw window shadow")
+	rootCmd.Flags().String("theme", "dark", "color theme of the window: dark or light")
 	rootCmd.Flags().BoolP("clip-canvas", "s", false, "clip canvas to visible image area (no margin)")
 
 	// flags for output related settings

@@ -75,6 +75,14 @@ var _ = Describe("Creating images", func() {
 			Expect(scaffold).To(LookLike(testdata("expected-wrapping.png")))
 		})
 
+		It("should render a light theme when configured", func() {
+			scaffold := NewImageCreator()
+			scaffold.Light(true)
+
+			Expect(scaffold.AddContent(strings.NewReader("foobar"))).ToNot(HaveOccurred())
+			Expect(scaffold).To(LookLike(testdata("expected-light-theme.png")))
+		})
+
 		It("should show the command when configured", func() {
 			scaffold := NewImageCreator()
 			Expect(scaffold.AddCommand("echo", "foobar")).To(Succeed())
