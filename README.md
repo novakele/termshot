@@ -81,6 +81,19 @@ Do not draw window decorations (minimize, maximize, and close button).
 
 Do not draw window shadow.
 
+#### `--theme`
+
+Select the color theme of the window: `dark` (default) or `light`.
+
+```sh
+termshot --theme light -- "ls -a"
+```
+
+Only the window chrome and the default (uncolored) text color change between
+themes; the actual ANSI colors from the command output are rendered as-is.
+Note that on a light background, colors chosen for a dark terminal may have
+lower contrast.
+
 #### `--margin`/`-m`
 
 Add extra space (margin) around the window.

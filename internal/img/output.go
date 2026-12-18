@@ -68,6 +68,9 @@ type Scaffold struct {
 
 	defaultForegroundColor color.Color
 
+	windowBackground string
+	windowBorder     string
+
 	clipCanvas bool
 
 	fitWidth bool
@@ -101,6 +104,9 @@ func NewImageCreator() Scaffold {
 
 	return Scaffold{
 		defaultForegroundColor: bunt.LightGray,
+
+		windowBackground: "#151515",
+		windowBorder:     "#404040",
 
 		factor: f,
 
@@ -146,6 +152,20 @@ func (s *Scaffold) DrawShadow(value bool) { s.drawShadow = value }
 func (s *Scaffold) ClipCanvas(value bool) { s.clipCanvas = value }
 
 func (s *Scaffold) FitWidth(value bool) { s.fitWidth = value }
+
+// Light switches the window chrome and default text color to a light theme.
+// The actual ANSI colors parsed from the content are left untouched; only the
+// window background, border, default (uncolored) foreground and shadow change.
+func (s *Scaffold) Light(value bool) {
+	if !value {
+		return
+	}
+
+	s.windowBackground = "#FBFBFB"
+	s.windowBorder = "#D7D7DB"
+	s.defaultForegroundColor = color.RGBA{R: 0x2b, G: 0x2b, B: 0x2b, A: 0xff}
+	s.shadowBaseColor = "#30303033"
+}
 
 func (s *Scaffold) GetFixedColumns() int {
 	if s.columns != 0 {
@@ -306,11 +326,11 @@ func (s *Scaffold) image() (image.Image, error) {
 	// Draw rounded rectangle with outline to produce impression of a window
 	//
 	dc.DrawRoundedRectangle(xOffset, yOffset, width-2*marginX, height-2*marginY, corner)
-	dc.SetHexColor("#151515")
+	dc.SetHexColor(s.windowBackground)
 	dc.Fill()
 
 	dc.DrawRoundedRectangle(xOffset, yOffset, width-2*marginX, height-2*marginY, corner)
-	dc.SetHexColor("#404040")
+	dc.SetHexColor(s.windowBorder)
 	dc.SetLineWidth(f(1))
 	dc.Stroke()
 
