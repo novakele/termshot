@@ -110,6 +110,31 @@ Edit the output before generating the screenshot. This will open the rich text o
 termshot --edit -- "ls -a"
 ```
 
+#### Piped input
+
+If you do not provide a command and standard input is not a terminal,
+`termshot` reads the piped input and renders it directly—so you can pipe any
+command's output straight into a screenshot:
+
+```sh
+dig +noall +answer reparationlanglois.com | termshot
+```
+
+This is equivalent to `--raw-read -`, so no pseudo terminal is created and the
+`--show-cmd` and `--edit` flags have no effect. Because the output is piped,
+`termshot` cannot know which command produced it; many tools also disable color
+when their output is not a terminal, so pass the tool's own "force color" option
+(or `CLICOLOR_FORCE=1`) if you want the colors preserved.
+
+#### `--label`/`-l`
+
+Prepend a command/prompt line to the screenshot. This is handy together with
+piped input, to show the command that produced the output:
+
+```sh
+dig +noall +answer reparationlanglois.com | termshot --label "dig +noall +answer reparationlanglois.com"
+```
+
 ### Miscellaneous flags
 
 #### `--raw-write <file>`

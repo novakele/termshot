@@ -35,6 +35,7 @@ import (
 	"github.com/homeport/termshot/internal/ptexec"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // version string will be injected by automation
@@ -72,7 +73,13 @@ window including all terminal colors and text decorations.
 		rawRead, _ := cmd.Flags().GetString("raw-read")
 		rawWrite, _ := cmd.Flags().GetString("raw-write")
 
-		if len(args) == 0 && rawRead == "" {
+		// With no command and no explicit --raw-read, fall back to reading
+		// piped standard input if it is not a terminal (e.g. `dig ... |
+		// termshot`). If stdin is an interactive terminal instead, there is
+		// nothing to render, so show the usage help.
+		if autoReadStdin(args, rawRead, stdinIsPiped()) {
+			rawRead = "-"
+		} else if len(args) == 0 && rawRead == "" {
 			return cmd.Usage()
 		}
 
@@ -126,6 +133,15 @@ window including all terminal colors and text decorations.
 		//
 		if includeCommand, err := cmd.Flags().GetBool("show-cmd"); err == nil && includeCommand && rawRead == "" {
 			if err := scaffold.AddCommand(args...); err != nil {
+				return err
+			}
+		}
+
+		// Optional: Prepend a manual command/prompt line. This is useful when
+		// the input is piped in (so the real command is unknown), e.g.
+		// `dig ... | termshot --label "dig ..."`.
+		if label, err := cmd.Flags().GetString("label"); err == nil && label != "" {
+			if err := scaffold.AddCommand(label); err != nil {
 				return err
 			}
 		}
@@ -285,6 +301,19 @@ func executableName() string {
 	return "termshot"
 }
 
+// stdinIsPiped reports whether standard input is connected to a pipe or
+// redirect rather than an interactive terminal.
+func stdinIsPiped() bool {
+	return !term.IsTerminal(int(os.Stdin.Fd()))
+}
+
+// autoReadStdin decides whether piped standard input should be rendered as
+// raw content. That only happens when no command was given, --raw-read was
+// not used, and stdin is not an interactive terminal.
+func autoReadStdin(args []string, rawRead string, stdinPiped bool) bool {
+	return len(args) == 0 && rawRead == "" && stdinPiped
+}
+
 func readFile(name string) ([]byte, error) {
 	switch name {
 	case "-":
@@ -309,6 +338,9 @@ func init() {
 	rootCmd.Flags().Bool("no-decoration", false, "do not draw window decorations")
 	rootCmd.Flags().Bool("no-shadow", false, "do not draw window shadow")
 	rootCmd.Flags().BoolP("clip-canvas", "s", false, "clip canvas to visible image area (no margin)")
+
+	// flags to control content
+	rootCmd.Flags().StringP("label", "l", "", "prepend a command/prompt line, useful with piped input")
 
 	// flags for output related settings
 	rootCmd.Flags().StringP("filename", "f", "out.png", "filename of the screenshot")
