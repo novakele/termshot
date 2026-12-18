@@ -20,9 +20,15 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Set up Go
+      # Pin the Go toolchain to the version declared in go.mod. The image tests
+      # compare rendered PNGs byte-for-byte against golden files, and the
+      # image/png encoder and font rasterizer can change output between Go
+      # releases, so a floating "stable" would break the golden comparison
+      # whenever a new Go is released. Regenerate the golden files if this is
+      # bumped.
       uses: actions/setup-go@v7
       with:
-        go-version: stable
+        go-version-file: go.mod
 
     - name: Test
       run: make test
@@ -34,7 +40,9 @@ jobs:
       with:
         files: unit.coverprofile
         flags: unittests
-        fail_ci_if_error: true
+        # Do not fail the build if coverage cannot be uploaded (e.g. this fork
+        # has no CODECOV_TOKEN configured); the tests themselves are what gate.
+        fail_ci_if_error: false
         verbose: false
 
   cross-compile:
@@ -51,7 +59,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
-        go-version: stable
+        go-version-file: go.mod
 
     - name: Build
       env:
