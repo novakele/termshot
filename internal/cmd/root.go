@@ -27,6 +27,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/gonvenience/bunt"
 	"github.com/gonvenience/neat"
@@ -269,6 +270,11 @@ window including all terminal colors and text decorations.
 			fmt.Fprintf(os.Stderr, "failed to read filename from command-line, defaulting to out.png")
 			filename = "out.png"
 		}
+
+		// Expand placeholders ({command}, {date}, {time}, {datetime} and
+		// strftime-style %Y/%m/%d/... codes) so the screenshot can name itself.
+		label, _ := cmd.Flags().GetString("label")
+		filename = expandFilename(filename, args, label, time.Now())
 
 		if extension := filepath.Ext(filename); extension != ".png" {
 			return fmt.Errorf("file extension %q of filename %q is not supported, only png is supported", extension, filename)

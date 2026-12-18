@@ -169,6 +169,37 @@ termshot --filename screenshots/my-image.png -- "ls -a"
 termshot --filename /Desktop/my-image.png -- "ls -a"
 ```
 
+##### Placeholders
+
+The filename may contain placeholders so the screenshot can name itself. This
+is handy in a [config file](#config-file), where the same template is reused for
+every capture:
+
+| Placeholder | Expands to | Example |
+| --- | --- | --- |
+| `{command}` | the program being captured (base name of its first word); the first word of `--label` when there is no command, otherwise `termshot` | `git` |
+| `{date}` | the date | `2026-12-18` |
+| `{time}` | the time | `09-04-05` |
+| `{datetime}` | `{date}_{time}` | `2026-12-18_09-04-05` |
+
+In addition, `strftime`-style codes are expanded, so you can format the
+timestamp exactly like `date +'...'` does (`%Y %y %m %d %H %I %M %S %p %a %A %b
+%B %j %z %Z %s`, and `%%` for a literal `%`):
+
+```sh
+# both produce e.g. git_2026-12-18_09-04-05.png
+termshot --filename '{command}_{datetime}.png' -- git status
+termshot --filename '{command}_%Y-%m-%d_%H-%M-%S.png' -- git status
+```
+
+With piped input there is no command to read, so `{command}` uses the first word
+of `--label` (and falls back to `termshot`):
+
+```sh
+dig +noall +answer example.com | termshot --label 'dig example.com' --filename '{command}_{datetime}.png'
+# -> dig_2026-12-18_09-04-05.png
+```
+
 ### Flags to control content
 
 #### `--edit`/`-e`
@@ -249,8 +280,11 @@ margin: 24
 padding: 24
 show-cmd: true
 no-shadow: false
-filename: out.png
+filename: "{command}_%Y-%m-%d_%H-%M-%S.png"
 ```
+
+The `filename` value supports [placeholders](#placeholders), so every capture is
+named after the command and the current date and time without a shell wrapper.
 
 Use `--config <path>` to load a specific file (it is an error if that file does
 not exist), or `--no-config` to ignore any config file and fall back to the
