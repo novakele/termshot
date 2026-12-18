@@ -208,7 +208,7 @@ window including all terminal colors and text decorations.
 
 			defer func() { _ = os.Remove(tmpFile.Name()) }()
 
-			if err := os.WriteFile(tmpFile.Name(), buf.Bytes(), os.FileMode(0644)); err != nil {
+			if err := os.WriteFile(tmpFile.Name(), buf.Bytes(), os.FileMode(0600)); err != nil {
 				return err
 			}
 

@@ -135,9 +135,9 @@ func strftime(s string, now time.Time) string {
 		case 'z':
 			b.WriteString(now.Format("-0700"))
 		case 'j':
-			b.WriteString(fmt.Sprintf("%03d", now.YearDay()))
+			fmt.Fprintf(&b, "%03d", now.YearDay())
 		case 's':
-			b.WriteString(fmt.Sprintf("%d", now.Unix()))
+			fmt.Fprintf(&b, "%d", now.Unix())
 		case '%':
 			b.WriteRune('%')
 		default:
