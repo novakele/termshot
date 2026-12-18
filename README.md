@@ -9,6 +9,8 @@
 
 Generate beautiful screenshots of your terminal, from your terminal.
 
+![termshot demo](.doc/demo.gif)
+
 ```sh
 termshot lolcat -f <(figlet -f big termshot)
 ```
@@ -16,6 +18,28 @@ termshot lolcat -f <(figlet -f big termshot)
 This command generates this screenshot:
 
 ![example](.doc/example-cmd-figlet.png)
+
+## Highlights
+
+**High-fidelity color.** `termshot` reads the ANSI escape codes your tools emit,
+so colors and text decorations are reproduced faithfully — not re-highlighted.
+
+![colored git graph](.doc/example-git-graph.png)
+
+**Light and dark themes.** Switch the window chrome with [`--theme`](#--theme)
+(`dark` by default, or `light`); your command's own colors are kept as-is.
+
+![light theme](.doc/example-git-graph-light.png)
+
+**Pipe any command straight in.** Just pipe output into `termshot` (see
+[Piped input](#piped-input)); add [`--label`](#--label-l) to show the command
+that produced it.
+
+![piped input](.doc/example-dns.png)
+
+Plus: [shrink the width to the content](#--fit-width-f) with `--fit-width`, store
+your favorite flags in a [config file](#config-file), and run it on **Linux,
+macOS and Windows**.
 
 ## Installation
 
