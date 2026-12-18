@@ -49,7 +49,23 @@ To install with Homebrew on macOS or Linux:
 brew install homeport/tap/termshot
 ```
 
-See [Releases](https://github.com/homeport/termshot/releases/) for pre-compiled binaries for Linux, macOS and Windows.
+### Download a pre-built binary
+
+Every tagged release publishes statically-linked binaries for Linux, macOS and
+Windows (amd64 and arm64) on the [Releases](https://github.com/novakele/termshot/releases/)
+page. Each is available both as a standalone executable and as an archive.
+
+The standalone executables use a stable, version-less name, so this URL always
+grabs the latest Linux (x86-64) build:
+
+```sh
+curl -L -o termshot https://github.com/novakele/termshot/releases/latest/download/termshot_linux_amd64
+chmod +x termshot
+./termshot --version
+```
+
+Swap `linux_amd64` for `linux_arm64`, `darwin_amd64`, `darwin_arm64`, or
+`windows_amd64.exe` as needed.
 
 ### Windows
 

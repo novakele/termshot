@@ -1,6 +1,8 @@
 ---
 version: 2
 
+project_name: termshot
+
 builds:
 - env:
   - CGO_ENABLED=0
@@ -18,6 +20,27 @@ builds:
   - -s -w -extldflags "-static" -X github.com/homeport/termshot/internal/cmd.version={{.Version}}
   mod_timestamp: '{{ .CommitTimestamp }}'
 
+# Upload the raw executables to the release so they can be downloaded and run
+# directly (e.g. termshot_<version>_linux_amd64), plus gzipped archives for
+# those who prefer them.
+archives:
+- id: binary
+  formats: [binary]
+  # Version-less name so a stable URL always points at the latest binary, e.g.
+  # https://github.com/<owner>/termshot/releases/latest/download/termshot_linux_amd64
+  name_template: >-
+    {{ .ProjectName }}_{{ .Os }}_{{ .Arch }}
+- id: archive
+  formats: [tar.gz]
+  format_overrides:
+  - goos: windows
+    formats: [zip]
+  name_template: >-
+    {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+  files:
+  - README.md
+  - LICENSE
+
 checksum:
   name_template: 'checksums.txt'
 
@@ -33,22 +56,5 @@ changelog:
   filters:
     exclude:
     - "Merge pull request"
+    - "Merge branch"
     - "dependabot"
-
-brews:
-- repository:
-    owner: homeport
-    name: homebrew-tap
-    token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-  url_template: "https://github.com/homeport/termshot/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
-  download_strategy: CurlDownloadStrategy
-  commit_author:
-    name: GoReleaser Bot
-    email: goreleaser@carlosbecker.com
-  directory: HomebrewFormula
-  homepage: "https://github.com/homeport/termshot"
-  description: "Creates screenshots based on terminal command output."
-  license: "MIT"
-  skip_upload: false
-  test: |
-    system "#{bin}/termshot --version"
