@@ -129,6 +129,41 @@ $ termshot --version
 termshot version 0.2.5
 ```
 
+### Config file
+
+Instead of passing the same flags on every run, you can store default values in
+a YAML config file. Any value in the file is used only when the matching flag is
+**not** given on the command line, so the precedence is:
+
+```text
+explicit command-line flag  >  config file  >  built-in default
+```
+
+By default `termshot` looks for the file at a per-user location:
+
+| Platform | Default location |
+|---|---|
+| Linux   | `~/.config/termshot/config.yaml` |
+| macOS   | `~/Library/Application Support/termshot/config.yaml` |
+| Windows | `%AppData%\termshot\config.yaml` |
+
+The keys mirror the flag names. A full example:
+
+```yaml
+columns: 120
+margin: 24
+padding: 24
+show-cmd: true
+no-shadow: false
+filename: out.png
+```
+
+Use `--config <path>` to load a specific file (it is an error if that file does
+not exist), or `--no-config` to ignore any config file and fall back to the
+built-in defaults. The `TERMSHOT_CONFIG` environment variable can also point at
+a file, overriding the default location. Unknown keys are reported on standard
+error and otherwise ignored.
+
 ### Multiple commands
 
 In order to work, `termshot` uses a pseudo terminal for the command to be executed. For advanced use cases, you can invoke a fully interactive shell, run several commands, and capture the entire output. The screenshot will be created once you terminate the shell.

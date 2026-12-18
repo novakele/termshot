@@ -31,6 +31,7 @@ import (
 	"github.com/gonvenience/bunt"
 	"github.com/gonvenience/neat"
 
+	"github.com/homeport/termshot/internal/config"
 	"github.com/homeport/termshot/internal/img"
 	"github.com/homeport/termshot/internal/ptexec"
 
@@ -67,6 +68,13 @@ window including all terminal colors and text decorations.
 			)
 
 			return nil
+		}
+
+		// Apply user default values from the config file, unless disabled.
+		// Explicit command-line flags always take precedence (see
+		// config.ApplyTo), so this only fills in flags left untouched.
+		if err := applyConfig(cmd); err != nil {
+			return err
 		}
 
 		rawRead, _ := cmd.Flags().GetString("raw-read")
@@ -295,6 +303,41 @@ func readFile(name string) ([]byte, error) {
 	}
 }
 
+// applyConfig loads the user config file and applies its values to any flags
+// that were not set explicitly on the command line. It is a no-op when
+// --no-config is given. A missing default config file is not an error; a
+// missing file named explicitly with --config is.
+func applyConfig(cmd *cobra.Command) error {
+	if noConfig, _ := cmd.Flags().GetBool("no-config"); noConfig {
+		return nil
+	}
+
+	path, _ := cmd.Flags().GetString("config")
+	explicit := path != ""
+	if path == "" {
+		var err error
+		if path, err = config.DefaultPath(); err != nil || path == "" {
+			// No per-user config location could be determined; nothing to do.
+			return nil //nolint:nilerr
+		}
+	}
+
+	cfg, warnings, err := config.Load(path)
+	if err != nil {
+		if !explicit && os.IsNotExist(err) {
+			// Default config file simply does not exist: ignore it.
+			return nil
+		}
+		return fmt.Errorf("failed to read config: %w", err)
+	}
+
+	for _, w := range warnings {
+		fmt.Fprintf(os.Stderr, "config %s: unknown key %q (ignored)\n", path, w)
+	}
+
+	return cfg.ApplyTo(cmd.Flags())
+}
+
 func init() {
 	rootCmd.Flags().SortFlags = false
 
@@ -316,6 +359,10 @@ func init() {
 	// flags for raw output processing
 	rootCmd.Flags().String("raw-write", "", "write raw output to file instead of creating a screenshot")
 	rootCmd.Flags().String("raw-read", "", "read raw input from file instead of executing a command")
+
+	// flags for the user default config file
+	rootCmd.Flags().String("config", "", "path to config file (default: <user-config-dir>/termshot/config.yaml)")
+	rootCmd.Flags().Bool("no-config", false, "ignore any config file and use built-in defaults")
 
 	// internals
 	rootCmd.Flags().BoolP("version", "v", false, "show version")
