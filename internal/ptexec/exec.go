@@ -112,18 +112,16 @@ func (c *PseudoTerminal) Run() ([]byte, error) {
 	}
 
 	// Start the command attached to a platform-specific pseudo terminal. The
+	// backend also wires standard input into the pseudo terminal in a way that
+	// is correct for the platform (closing the master on Unix to propagate
+	// EOF, but not on Windows where that would race the output read). The
 	// returned cleanup function stops any resize watcher and releases the
-	// pseudo terminal.
+	// pseudo terminal once the output has been fully read.
 	pt, cleanup, err := c.start()
 	if err != nil {
 		return nil, err
 	}
 	defer cleanup()
-
-	go func() {
-		_, _ = io.Copy(pt, os.Stdin)
-		_ = pt.Close()
-	}()
 
 	var buf bytes.Buffer
 	if err = copyOutput(io.MultiWriter(c.stdout, &buf), pt); err != nil {
@@ -135,18 +133,12 @@ func (c *PseudoTerminal) Run() ([]byte, error) {
 
 func copyOutput(dst io.Writer, src io.Reader) error {
 	_, err := io.Copy(dst, src)
-	if err != nil {
-		switch terr := err.(type) { //nolint:gocritic
-		case *os.PathError:
-			// Workaround for issue https://github.com/creack/pty/issues/100
-			// where on Linux systems it can happen that the pseudo terminal
-			// process finishes while termshot is trying to read. Assuming
-			// that the content is already read, this error is treated the
-			// same as if it would be an EOF.
-			if terr.Op == "read" && terr.Path == "/dev/ptmx" {
-				return nil
-			}
-		}
+	if err != nil && benignReadError(err) {
+		// The pseudo terminal was torn down while the output was being read,
+		// after the child process had already finished. The content is
+		// already captured, so treat it the same as a clean EOF. What counts
+		// as such an error is platform specific (benignReadError).
+		return nil
 	}
 
 	return err

@@ -23,6 +23,7 @@
 package ptexec
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -40,6 +41,19 @@ var (
 	shellCommandFlag = "-c"
 )
 
+// benignReadError reports whether a read error from the pseudo terminal
+// master can be treated as EOF. On Unix this is the known race where the
+// child finishes while termshot is still reading /dev/ptmx (see
+// https://github.com/creack/pty/issues/100).
+func benignReadError(err error) bool {
+	var perr *os.PathError
+	if errors.As(err, &perr) {
+		return perr.Op == "read" && perr.Path == "/dev/ptmx"
+	}
+
+	return false
+}
+
 // start launches the configured command attached to a Unix pseudo terminal,
 // wires up terminal-resize handling, and returns the pseudo terminal master
 // together with a cleanup function.
@@ -49,6 +63,13 @@ func (c *PseudoTerminal) start() (io.ReadWriteCloser, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
+
+	// Pipe standard input into the pseudo terminal, closing the master once
+	// stdin reaches EOF so the child process is told its input has ended.
+	go func() {
+		_, _ = io.Copy(f, os.Stdin)
+		_ = f.Close()
+	}()
 
 	cleanup := func() {}
 

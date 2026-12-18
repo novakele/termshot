@@ -23,15 +23,29 @@
 package ptexec
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"sync"
 	"syscall"
 
 	"github.com/UserExistsError/conpty"
+	"golang.org/x/sys/windows"
 	"golang.org/x/term"
 )
+
+// benignReadError reports whether a read error from the pseudo console can be
+// treated as EOF. When the child process exits, the console is closed to
+// unblock the reader, which makes the pending read fail with an
+// invalid-handle / broken-pipe / closed error rather than a clean EOF.
+func benignReadError(err error) bool {
+	return errors.Is(err, windows.ERROR_INVALID_HANDLE) ||
+		errors.Is(err, windows.ERROR_BROKEN_PIPE) ||
+		errors.Is(err, os.ErrClosed)
+}
 
 // shellCommand and shellCommandFlag are used to run a command that contains a
 // space (e.g. a pipe) through a shell. On Windows this is the command
@@ -68,9 +82,38 @@ func (c *PseudoTerminal) start() (io.ReadWriteCloser, func(), error) {
 		return nil, nil, fmt.Errorf("failed to start pseudo console: %w", err)
 	}
 
-	cleanup := func() { _ = cpty.Close() }
-	return cpty, cleanup, nil
+	// Close the pseudo console exactly once. conpty.Read blocks until the
+	// console is closed, and closing it twice corrupts the heap, so every
+	// path funnels through this.
+	var once sync.Once
+	closeConsole := func() { once.Do(func() { _ = cpty.Close() }) }
+
+	// Pipe standard input into the pseudo console. Do not close here: closing
+	// it while output is still being read races the teardown.
+	go func() { _, _ = io.Copy(cpty, os.Stdin) }()
+
+	// Wait for the child to exit, then close the console so the output reader
+	// (copyOutput in the shared code) receives EOF and returns.
+	go func() {
+		_, _ = cpty.Wait(context.Background())
+		closeConsole()
+	}()
+
+	// ConPTY emits an OSC "set window title" sequence (and other terminal
+	// setup) for every command, which bunt does not strip. Filter the output
+	// so those sequences do not leak into the screenshot. Writing to the
+	// console (stdin) and closing still go to the raw pseudo console.
+	return &filteredConsole{ConPty: cpty, reader: newOSCStripper(cpty)}, closeConsole, nil
 }
+
+// filteredConsole wraps a ConPty so that reads pass through an OSC stripper,
+// while writes and close go straight to the underlying pseudo console.
+type filteredConsole struct {
+	*conpty.ConPty
+	reader io.Reader
+}
+
+func (f *filteredConsole) Read(p []byte) (int, error) { return f.reader.Read(p) }
 
 // windowSize determines the pseudo console size: the current console size by
 // default, overridden by any fixed columns/rows that were configured.
