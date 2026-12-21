@@ -215,11 +215,21 @@ Clip the canvas to the visible image area, dropping the margin around the window
 
 ### Flags for output related settings
 
-#### `--clipboard`/`-b` (only on selected platforms)
+#### `--clipboard`/`-b`
 
-Do not create an output file with the screenshot, but save the screenshot image into the operating system clipboard.
+Do not create an output file with the screenshot, but save the screenshot image into the operating system clipboard. This overrules the `--filename` option.
 
-_Note:_ Only available on some platforms. Check `termshot` help to see if flag is available.
+Supported on macOS and on Linux/BSD. On Linux the image is placed on the clipboard with an external tool, resolved from your `PATH`:
+
+- **Wayland** — [`wl-copy`](https://github.com/bugaevc/wl-clipboard) (package `wl-clipboard`)
+- **X11** — [`xclip`](https://github.com/astrand/xclip)
+
+termshot picks the tool that matches the running session (`WAYLAND_DISPLAY`/`DISPLAY`), falling back to whichever is installed. If neither is found it prints a message telling you which to install.
+
+_Notes:_
+
+- On X11, `xclip` serves the clipboard from a background process, so the image is lost if you close the terminal before pasting. `wl-copy` on Wayland keeps serving after the terminal closes.
+- The screenshot is placed on the shared system clipboard; be mindful when the terminal output contains secrets.
 
 #### `--filename`/`-f`
 
