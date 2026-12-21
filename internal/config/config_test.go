@@ -186,7 +186,7 @@ func TestCreateDoesNotOverwrite(t *testing.T) {
 		t.Error("created = true, want false for an existing file")
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is a test temp file we just wrote
 	if err != nil {
 		t.Fatalf("read back: %v", err)
 	}

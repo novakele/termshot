@@ -282,6 +282,7 @@ edit. The keys mirror the flag names. An example:
 
 ```yaml
 columns: 120
+fit-width: true
 margin: 24
 padding: 24
 show-cmd: true

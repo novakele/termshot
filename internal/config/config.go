@@ -102,22 +102,31 @@ const DefaultFileContent = `# termshot configuration file.
 // directory as needed. It never overwrites an existing file: when one is
 // already there it reports created == false and no error.
 func Create(path string) (created bool, err error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return false, err
 	}
 
-	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		if os.IsExist(err) {
 			return false, nil
 		}
 		return false, err
 	}
-	defer f.Close()
 
-	if _, err := f.WriteString(DefaultFileContent); err != nil {
-		return false, err
+	// On any write/close failure remove the file we just made: O_EXCL would
+	// otherwise refuse to repair a half-written file on the next run.
+	if _, werr := f.WriteString(DefaultFileContent); werr != nil {
+		_ = f.Close()
+		_ = os.Remove(path)
+		return false, werr
 	}
+
+	if cerr := f.Close(); cerr != nil {
+		_ = os.Remove(path)
+		return false, cerr
+	}
+
 	return true, nil
 }
 

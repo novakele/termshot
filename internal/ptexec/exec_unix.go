@@ -29,6 +29,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/creack/pty"
@@ -59,19 +60,35 @@ func benignReadError(err error) bool {
 // together with a cleanup function.
 func (c *PseudoTerminal) start() (io.ReadWriteCloser, func(), error) {
 	// #nosec G204 -- since this is exactly what we want, arbitrary commands
-	f, err := c.startPTY(exec.Command(c.name, c.args...))
+	cmd := exec.Command(c.name, c.args...)
+	f, err := c.startPTY(cmd)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	// Pipe standard input into the pseudo terminal, closing the master once
-	// stdin reaches EOF so the child process is told its input has ended.
+	// Close the master exactly once, from whichever path gets there first.
+	var once sync.Once
+	closeMaster := func() { once.Do(func() { _ = f.Close() }) }
+
+	// Pipe standard input into the pseudo terminal. Do NOT close the master
+	// when stdin ends: it is the same fd copyOutput reads, so closing it early
+	// races the teardown and silently truncates the capture (the Windows
+	// backend documents the same trap). Instead signal end-of-input to the
+	// child with the VEOF control character (Ctrl-D), exactly as a real
+	// terminal does when the user presses it.
 	go func() {
 		_, _ = io.Copy(f, os.Stdin)
-		_ = f.Close()
+		_, _ = f.Write([]byte{0x04})
 	}()
 
-	cleanup := func() {}
+	// Wait for the child to exit (which also reaps it), then close the master
+	// so copyOutput sees EOF only after all output has been drained.
+	go func() {
+		_ = cmd.Wait()
+		closeMaster()
+	}()
+
+	cleanup := closeMaster
 
 	// Support terminal resizing
 	if c.resize && isTerminal(os.Stdin) {
@@ -87,6 +104,7 @@ func (c *PseudoTerminal) start() (io.ReadWriteCloser, func(), error) {
 		cleanup = func() {
 			signal.Stop(ch)
 			close(ch)
+			closeMaster()
 		}
 	}
 

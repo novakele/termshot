@@ -24,6 +24,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,6 +93,12 @@ window including all terminal colors and text decorations.
 			return cmd.Usage()
 		}
 
+		// Now that a screenshot is actually going to be produced, make sure the
+		// user has a starter config file to edit. Only done after the usage
+		// check so that `termshot` with no args (just showing help) never
+		// writes a file as a side effect.
+		ensureDefaultConfigFile(cmd)
+
 		var scaffold = img.NewImageCreator()
 		var buf bytes.Buffer
 		var pt = ptexec.New()
@@ -100,6 +107,9 @@ window including all terminal colors and text decorations.
 		// content can be wrapped accordingly
 		//
 		if columns, err := cmd.Flags().GetInt("columns"); err == nil && columns > 0 {
+			if columns > math.MaxUint16 {
+				return fmt.Errorf("columns must be %d or less: not %d", math.MaxUint16, columns)
+			}
 			scaffold.SetColumns(columns)
 			pt.Cols(uint16(columns))
 		}
@@ -207,17 +217,23 @@ window including all terminal colors and text decorations.
 			}
 
 			defer func() { _ = os.Remove(tmpFile.Name()) }()
+			// Only the path is used from here on (re-opened by WriteFile and
+			// ReadFile below), so close the handle now instead of leaking it.
+			_ = tmpFile.Close()
 
 			if err := os.WriteFile(tmpFile.Name(), buf.Bytes(), os.FileMode(0600)); err != nil {
 				return err
 			}
 
-			editor := os.Getenv("EDITOR")
+			// $EDITOR commonly carries arguments (e.g. "code -w",
+			// "emacsclient -t"), so split it into command plus args rather
+			// than treating the whole string as one executable name.
+			editor := strings.Fields(os.Getenv("EDITOR"))
 			if len(editor) == 0 {
-				editor = "vi"
+				editor = []string{"vi"}
 			}
 
-			if _, err := ptexec.New().Command(editor, tmpFile.Name()).Run(); err != nil {
+			if _, err := ptexec.New().Command(editor[0], append(editor[1:], tmpFile.Name())...).Run(); err != nil {
 				return err
 			}
 
@@ -267,7 +283,7 @@ window including all terminal colors and text decorations.
 		//
 		filename, err := cmd.Flags().GetString("filename")
 		if filename == "" || err != nil {
-			fmt.Fprintf(os.Stderr, "failed to read filename from command-line, defaulting to out.png")
+			fmt.Fprintln(os.Stderr, "empty filename given, defaulting to out.png")
 			filename = "out.png"
 		}
 
@@ -382,14 +398,9 @@ func applyConfig(cmd *cobra.Command) error {
 	cfg, warnings, err := config.Load(path)
 	if err != nil {
 		if !explicit && os.IsNotExist(err) {
-			// Default config file does not exist yet: write a commented
-			// template so the user has something to edit, then carry on with
-			// built-in defaults (the template sets nothing).
-			if created, cerr := config.Create(path); cerr != nil {
-				fmt.Fprintf(os.Stderr, "could not create default config %s: %v\n", path, cerr)
-			} else if created {
-				fmt.Fprintf(os.Stderr, "created default config file at %s\n", path)
-			}
+			// Default config file simply does not exist: ignore it. Creating a
+			// starter file is handled separately (ensureDefaultConfigFile), and
+			// only once we know a screenshot is actually being produced.
 			return nil
 		}
 		return fmt.Errorf("failed to read config: %w", err)
@@ -400,6 +411,35 @@ func applyConfig(cmd *cobra.Command) error {
 	}
 
 	return cfg.ApplyTo(cmd.Flags())
+}
+
+// ensureDefaultConfigFile writes a commented starter config file at the
+// standard per-user location when none exists yet, so the user has something
+// to edit. It is deliberately limited to that default location: an explicit
+// --config path or a TERMSHOT_CONFIG override is the user's to create, and a
+// missing one there stays an error (via applyConfig), not a silent create.
+// Failure to write is non-fatal.
+func ensureDefaultConfigFile(cmd *cobra.Command) {
+	if noConfig, _ := cmd.Flags().GetBool("no-config"); noConfig {
+		return
+	}
+	if p, _ := cmd.Flags().GetString("config"); p != "" {
+		return
+	}
+	if os.Getenv(config.EnvVar) != "" {
+		return
+	}
+
+	path, err := config.DefaultPath()
+	if err != nil || path == "" {
+		return
+	}
+
+	if created, cerr := config.Create(path); cerr != nil {
+		fmt.Fprintf(os.Stderr, "could not create default config %s: %v\n", path, cerr)
+	} else if created {
+		fmt.Fprintf(os.Stderr, "created default config file at %s\n", path)
+	}
 }
 
 func init() {

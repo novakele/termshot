@@ -193,6 +193,9 @@ func (s *Scaffold) AddContent(in io.Reader) error {
 
 	var tmp bunt.String
 	var counter int
+	// Resolve the column count once: when it is 0 this reads the terminal
+	// size (a syscall), which must not run per character on large captures.
+	fixedColumns := s.GetFixedColumns()
 	for _, cr := range *parsed {
 		counter++
 
@@ -202,8 +205,11 @@ func (s *Scaffold) AddContent(in io.Reader) error {
 
 		// Add an additional newline in case the column
 		// count is reached and line wrapping is needed
-		if counter > s.GetFixedColumns() {
-			counter = 0
+		if counter > fixedColumns {
+			// The current rune becomes the first column of the wrapped line,
+			// so start counting at 1 (not 0), otherwise every wrapped line
+			// holds one column too many.
+			counter = 1
 			tmp = append(tmp, bunt.ColoredRune{
 				Settings: cr.Settings,
 				Symbol:   '\n',
@@ -469,7 +475,9 @@ func (s *Scaffold) WritePNG(w io.Writer) error {
 				}
 			}
 
-			img = imgRGBA.SubImage(image.Rect(minX, minY, maxX, maxY))
+			// maxX/maxY are the last opaque pixel's coordinates; image.Rect's
+			// max is exclusive, so add one or the bottom/right edge is clipped.
+			img = imgRGBA.SubImage(image.Rect(minX, minY, maxX+1, maxY+1))
 		}
 	}
 

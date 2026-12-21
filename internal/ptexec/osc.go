@@ -62,6 +62,13 @@ func (s *oscStripper) Read(p []byte) (int, error) {
 		}
 
 		if err != nil {
+			// At end of input a withheld ESC (seen but not yet decided) must
+			// still be emitted, or the final byte of the stream is lost.
+			if s.state == stAfterESC {
+				s.out = append(s.out, escByte)
+				s.state = stNormal
+			}
+
 			if len(s.out) == 0 {
 				return 0, err
 			}

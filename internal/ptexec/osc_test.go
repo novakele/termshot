@@ -43,6 +43,7 @@ func TestOSCStripper(t *testing.T) {
 		},
 		{"csi color sequences preserved", "\x1b[31mred\x1b[0m", "\x1b[31mred\x1b[0m"},
 		{"lone ESC preserved", "x\x1by", "x\x1by"},
+		{"trailing ESC preserved at EOF", "x\x1b", "x\x1b"},
 		{"multiple osc removed", "\x1b]0;one\x07A\x1b]2;two\x07B", "AB"},
 	}
 

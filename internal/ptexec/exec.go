@@ -150,6 +150,8 @@ func isTerminal(f *os.File) bool {
 }
 
 func isCI() bool {
+	// Treat any non-empty CI value other than an explicit falsey one as "in
+	// CI". GitHub Actions sets CI=true, but other systems use CI=1 or True.
 	ci, ok := os.LookupEnv("CI")
-	return ok && ci == "true"
+	return ok && ci != "" && ci != "false" && ci != "0"
 }
