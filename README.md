@@ -75,6 +75,14 @@ no terminal-resize signal, the pseudo console keeps the size it is created with.
 Reading piped input (`somecmd | termshot`, or `--raw-read`) needs no pseudo
 console and works everywhere.
 
+### Clipboard support
+
+Writing the screenshot to the clipboard with [`--clipboard`/`-b`](#--clipboard-b)
+needs a helper on Linux/BSD, resolved from your `PATH`: install
+[`wl-clipboard`](https://github.com/bugaevc/wl-clipboard) (`wl-copy`) for Wayland
+or [`xclip`](https://github.com/astrand/xclip) for X11. It is optional — only
+`--clipboard` uses it. macOS needs nothing extra.
+
 ## Usage
 
 This tool reads the console output and renders an output image that resembles a user interface window. It's inspired by some other web-based tools like [carbon.now.sh](https://carbon.now.sh/), and [codekeep.io/screenshot](https://codekeep.io/screenshot). Unlike those tools, `termshot` does not blindly apply syntax highlighting to some provided text; instead it reads the ANSI escape codes ("rich text") logged by most command-line tools and uses it to generate a high-fidelity "screenshot" of your terminal output.
