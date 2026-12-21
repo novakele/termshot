@@ -85,7 +85,9 @@ Like `time`, `watch`, or `perf`, just prefix the command you want to screenshot 
 termshot ls -a
 ```
 
-This will generate an image file called `out.png` in the current directory.
+This will generate an image file in the current directory named after the
+command and the current date and time, for example `ls_2026-12-21_09-04-05.png`.
+Use `--filename`/`-f` to choose a different name (see below).
 
 ![basic termshot](.doc/example-cmd-ls-a.png)
 
@@ -131,7 +133,7 @@ no-shadow: false       # do not draw the window shadow
 clip-canvas: false     # clip the canvas to the visible image area (no margin)
 theme: dark            # color theme: dark or light
 label: ""              # prepend a command/prompt line (useful with piped input)
-filename: out.png      # output filename (supports placeholders)
+filename: "{command}_%Y-%m-%d_%H-%M-%S.png"  # output filename (supports placeholders)
 ```
 
 Every key is optional; omit the ones you do not want to change. A smaller,
@@ -221,10 +223,10 @@ _Note:_ Only available on some platforms. Check `termshot` help to see if flag i
 
 #### `--filename`/`-f`
 
-Specify a path where the screenshot should be generated. This can be an absolute path or a relative path; relative paths will be resolved relative to the current working directory. Defaults to `out.png`.
+Specify a path where the screenshot should be generated. This can be an absolute path or a relative path; relative paths will be resolved relative to the current working directory. Defaults to `{command}_%Y-%m-%d_%H-%M-%S.png`, i.e. the command name followed by the date and time (see [placeholders](#placeholders)).
 
 ```sh
-termshot -- "ls -a" # defaults to <cwd>/out.png
+termshot -- "ls -a" # defaults to <cwd>/ls_<date>_<time>.png
 termshot --filename my-image.png -- "ls -a"
 termshot --filename screenshots/my-image.png -- "ls -a"
 termshot --filename /Desktop/my-image.png -- "ls -a"

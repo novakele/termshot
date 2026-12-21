@@ -48,6 +48,12 @@ func TestExpandFilename(t *testing.T) {
 			want:     "git_2026-12-18_09-04-05.png",
 		},
 		{
+			name:     "built-in default template names the file after the command and time",
+			template: defaultFilename,
+			args:     []string{"docker", "ps"},
+			want:     "docker_2026-12-18_09-04-05.png",
+		},
+		{
 			name:     "datetime convenience token",
 			template: "{command}_{datetime}.png",
 			args:     []string{"dig", "+short", "example.com"},

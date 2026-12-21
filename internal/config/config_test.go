@@ -40,7 +40,7 @@ func newFlags() *pflag.FlagSet {
 	fs.Int("padding", 24, "")
 	fs.Bool("no-shadow", false, "")
 	fs.String("label", "", "")
-	fs.String("filename", "out.png", "")
+	fs.String("filename", "{command}_%Y-%m-%d_%H-%M-%S.png", "")
 	return fs
 }
 

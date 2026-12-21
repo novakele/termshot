@@ -95,7 +95,7 @@ const DefaultFileContent = `# termshot configuration file.
 # clip-canvas: false    # clip canvas to the visible image area (no margin)
 # theme: dark           # color theme: dark or light
 # label: ""             # prepend a command/prompt line (useful with piped input)
-# filename: out.png     # output filename (supports placeholders)
+# filename: "{command}_%Y-%m-%d_%H-%M-%S.png"  # output filename (supports placeholders)
 `
 
 // Create writes the commented default config file at path, creating the parent

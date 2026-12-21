@@ -47,6 +47,11 @@ var version string
 // saveToClipboard function will be implemented by OS specific code
 var saveToClipboard func(img.Scaffold) error
 
+// defaultFilename is the default --filename template: the base name of the
+// command (the {command} placeholder) followed by a timestamp, e.g.
+// "git_2026-12-21_09-04-05.png".
+const defaultFilename = "{command}_%Y-%m-%d_%H-%M-%S.png"
+
 var rootCmd = &cobra.Command{
 	Use:   fmt.Sprintf("%s [%s flags] [--] command [command flags] [command arguments] [...]", executableName(), executableName()),
 	Short: "Creates a screenshot of terminal command output",
@@ -283,8 +288,8 @@ window including all terminal colors and text decorations.
 		//
 		filename, err := cmd.Flags().GetString("filename")
 		if filename == "" || err != nil {
-			fmt.Fprintln(os.Stderr, "empty filename given, defaulting to out.png")
-			filename = "out.png"
+			fmt.Fprintf(os.Stderr, "empty filename given, defaulting to %s\n", defaultFilename)
+			filename = defaultFilename
 		}
 
 		// Expand placeholders ({command}, {date}, {time}, {datetime} and
@@ -463,7 +468,7 @@ func init() {
 	rootCmd.Flags().StringP("label", "l", "", "prepend a command/prompt line, useful with piped input")
 
 	// flags for output related settings
-	rootCmd.Flags().StringP("filename", "f", "out.png", "filename of the screenshot")
+	rootCmd.Flags().StringP("filename", "f", defaultFilename, "filename of the screenshot (supports placeholders, see --help)")
 
 	// flags for raw output processing
 	rootCmd.Flags().String("raw-write", "", "write raw output to file instead of creating a screenshot")
