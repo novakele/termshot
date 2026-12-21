@@ -97,6 +97,63 @@ termshot -- "ls -1 | grep go"
 
 ![termshot with pipes](.doc/example-cmd-ls-pipe-grep.png)
 
+### Config file
+
+Instead of passing the same flags on every run, you can store default values in
+a YAML config file. Any value in the file is used only when the matching flag is
+**not** given on the command line, so the precedence is:
+
+```text
+explicit command-line flag  >  config file  >  built-in default
+```
+
+By default `termshot` looks for the file at a per-user location:
+
+| Platform | Default location |
+|---|---|
+| Linux   | `~/.config/termshot/config.yaml` |
+| macOS   | `~/Library/Application Support/termshot/config.yaml` |
+| Windows | `%AppData%\termshot\config.yaml` |
+
+When the default config file does not exist yet, `termshot` creates it on the
+next run as a commented template listing every key, so there is something to
+edit. The keys mirror the flag names. Every available key, with its built-in
+default shown as the value:
+
+```yaml
+columns: 0             # fixed column count (0 = automatic)
+fit-width: false       # shrink width to the content when narrower than columns
+margin: 48             # margin around the window
+padding: 24            # padding inside the window
+show-cmd: false        # include the command in the screenshot
+no-decoration: false   # do not draw window decorations
+no-shadow: false       # do not draw the window shadow
+clip-canvas: false     # clip the canvas to the visible image area (no margin)
+theme: dark            # color theme: dark or light
+label: ""              # prepend a command/prompt line (useful with piped input)
+filename: out.png      # output filename (supports placeholders)
+```
+
+Every key is optional; omit the ones you do not want to change. A smaller,
+practical example:
+
+```yaml
+columns: 120
+fit-width: true
+show-cmd: true
+label: "$ "
+filename: "{command}_%Y-%m-%d_%H-%M-%S.png"
+```
+
+The `filename` value supports [placeholders](#placeholders), so every capture is
+named after the command and the current date and time without a shell wrapper.
+
+Use `--config <path>` to load a specific file (it is an error if that file does
+not exist), or `--no-config` to ignore any config file and fall back to the
+built-in defaults. The `TERMSHOT_CONFIG` environment variable can also point at
+a file, overriding the default location. Unknown keys are reported on standard
+error and otherwise ignored.
+
 ### Flags to control the look
 
 #### `--show-cmd`/`-c`
@@ -257,63 +314,6 @@ Print the version of `termshot` installed.
 $ termshot --version
 termshot version 0.2.5
 ```
-
-### Config file
-
-Instead of passing the same flags on every run, you can store default values in
-a YAML config file. Any value in the file is used only when the matching flag is
-**not** given on the command line, so the precedence is:
-
-```text
-explicit command-line flag  >  config file  >  built-in default
-```
-
-By default `termshot` looks for the file at a per-user location:
-
-| Platform | Default location |
-|---|---|
-| Linux   | `~/.config/termshot/config.yaml` |
-| macOS   | `~/Library/Application Support/termshot/config.yaml` |
-| Windows | `%AppData%\termshot\config.yaml` |
-
-When the default config file does not exist yet, `termshot` creates it on the
-next run as a commented template listing every key, so there is something to
-edit. The keys mirror the flag names. Every available key, with its built-in
-default shown as the value:
-
-```yaml
-columns: 0             # fixed column count (0 = automatic)
-fit-width: false       # shrink width to the content when narrower than columns
-margin: 48             # margin around the window
-padding: 24            # padding inside the window
-show-cmd: false        # include the command in the screenshot
-no-decoration: false   # do not draw window decorations
-no-shadow: false       # do not draw the window shadow
-clip-canvas: false     # clip the canvas to the visible image area (no margin)
-theme: dark            # color theme: dark or light
-label: ""              # prepend a command/prompt line (useful with piped input)
-filename: out.png      # output filename (supports placeholders)
-```
-
-Every key is optional; omit the ones you do not want to change. A smaller,
-practical example:
-
-```yaml
-columns: 120
-fit-width: true
-show-cmd: true
-label: "$ "
-filename: "{command}_%Y-%m-%d_%H-%M-%S.png"
-```
-
-The `filename` value supports [placeholders](#placeholders), so every capture is
-named after the command and the current date and time without a shell wrapper.
-
-Use `--config <path>` to load a specific file (it is an error if that file does
-not exist), or `--no-config` to ignore any config file and fall back to the
-built-in defaults. The `TERMSHOT_CONFIG` environment variable can also point at
-a file, overriding the default location. Unknown keys are reported on standard
-error and otherwise ignored.
 
 ### Multiple commands
 
