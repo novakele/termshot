@@ -278,15 +278,30 @@ By default `termshot` looks for the file at a per-user location:
 
 When the default config file does not exist yet, `termshot` creates it on the
 next run as a commented template listing every key, so there is something to
-edit. The keys mirror the flag names. An example:
+edit. The keys mirror the flag names. Every available key, with its built-in
+default shown as the value:
+
+```yaml
+columns: 0             # fixed column count (0 = automatic)
+fit-width: false       # shrink width to the content when narrower than columns
+margin: 48             # margin around the window
+padding: 24            # padding inside the window
+show-cmd: false        # include the command in the screenshot
+no-decoration: false   # do not draw window decorations
+no-shadow: false       # do not draw the window shadow
+clip-canvas: false     # clip the canvas to the visible image area (no margin)
+theme: dark            # color theme: dark or light
+label: ""              # prepend a command/prompt line (useful with piped input)
+filename: out.png      # output filename (supports placeholders)
+```
+
+Every key is optional; omit the ones you do not want to change. A smaller,
+practical example:
 
 ```yaml
 columns: 120
 fit-width: true
-margin: 24
-padding: 24
 show-cmd: true
-no-shadow: false
 label: "$ "
 filename: "{command}_%Y-%m-%d_%H-%M-%S.png"
 ```
