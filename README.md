@@ -150,6 +150,10 @@ Add extra space (margin) around the window.
 
 Add extra space (padding) around the content inside the window.
 
+#### `--clip-canvas`/`-s`
+
+Clip the canvas to the visible image area, dropping the margin around the window. Useful when you want the window flush with the image edges.
+
 ### Flags for output related settings
 
 #### `--clipboard`/`-b` (only on selected platforms)
@@ -272,7 +276,9 @@ By default `termshot` looks for the file at a per-user location:
 | macOS   | `~/Library/Application Support/termshot/config.yaml` |
 | Windows | `%AppData%\termshot\config.yaml` |
 
-The keys mirror the flag names. A full example:
+When the default config file does not exist yet, `termshot` creates it on the
+next run as a commented template listing every key, so there is something to
+edit. The keys mirror the flag names. An example:
 
 ```yaml
 columns: 120

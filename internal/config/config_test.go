@@ -149,6 +149,52 @@ func TestMissingFileIsNotExist(t *testing.T) {
 	}
 }
 
+func TestCreateWritesTemplateWhenMissing(t *testing.T) {
+	// A nested, not-yet-existing directory: Create must make it.
+	path := filepath.Join(t.TempDir(), "termshot", "config.yaml")
+
+	created, err := config.Create(path)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if !created {
+		t.Fatal("created = false, want true for a missing file")
+	}
+
+	// The template must be valid YAML with no active or unknown keys, so a
+	// fresh file changes nothing and stays in sync with the known keys.
+	cfg, warnings, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("Load of created file: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("unexpected warnings from template: %v", warnings)
+	}
+	if *cfg != (config.Config{}) {
+		t.Errorf("template set a value, want all-empty config: %+v", cfg)
+	}
+}
+
+func TestCreateDoesNotOverwrite(t *testing.T) {
+	path := writeConfig(t, "columns: 99\n")
+
+	created, err := config.Create(path)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if created {
+		t.Error("created = true, want false for an existing file")
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read back: %v", err)
+	}
+	if string(data) != "columns: 99\n" {
+		t.Errorf("file was modified: %q", data)
+	}
+}
+
 func TestMalformedYAMLErrors(t *testing.T) {
 	path := writeConfig(t, "columns: : : not valid\n")
 	if _, _, err := config.Load(path); err == nil {

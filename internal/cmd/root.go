@@ -382,7 +382,14 @@ func applyConfig(cmd *cobra.Command) error {
 	cfg, warnings, err := config.Load(path)
 	if err != nil {
 		if !explicit && os.IsNotExist(err) {
-			// Default config file simply does not exist: ignore it.
+			// Default config file does not exist yet: write a commented
+			// template so the user has something to edit, then carry on with
+			// built-in defaults (the template sets nothing).
+			if created, cerr := config.Create(path); cerr != nil {
+				fmt.Fprintf(os.Stderr, "could not create default config %s: %v\n", path, cerr)
+			} else if created {
+				fmt.Fprintf(os.Stderr, "created default config file at %s\n", path)
+			}
 			return nil
 		}
 		return fmt.Errorf("failed to read config: %w", err)

@@ -78,6 +78,49 @@ func DefaultPath() (string, error) {
 	return filepath.Join(dir, "termshot", "config.yaml"), nil
 }
 
+// DefaultFileContent is the commented template Create writes for a new config
+// file: every recognised key at its built-in default, all commented out, so a
+// fresh file changes nothing until the user edits it.
+const DefaultFileContent = `# termshot configuration file.
+# Uncomment a key to change the default used on every run. A flag passed on the
+# command line always overrides the value here. Keys mirror the flag names.
+
+# columns: 0            # force a fixed number of columns (0 = automatic)
+# fit-width: false      # shrink width to the content when narrower than columns
+# margin: 48            # margin around the window
+# padding: 24           # padding inside the window
+# show-cmd: false       # include the command in the screenshot
+# no-decoration: false  # do not draw window decorations
+# no-shadow: false      # do not draw the window shadow
+# clip-canvas: false    # clip canvas to the visible image area (no margin)
+# theme: dark           # color theme: dark or light
+# label: ""             # prepend a command/prompt line (useful with piped input)
+# filename: out.png     # output filename (supports placeholders)
+`
+
+// Create writes the commented default config file at path, creating the parent
+// directory as needed. It never overwrites an existing file: when one is
+// already there it reports created == false and no error.
+func Create(path string) (created bool, err error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return false, err
+	}
+
+	f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		if os.IsExist(err) {
+			return false, nil
+		}
+		return false, err
+	}
+	defer f.Close()
+
+	if _, err := f.WriteString(DefaultFileContent); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // Load reads and parses the config file at path. It returns the parsed
 // Config, a list of non-fatal warnings (for example about unknown keys), and
 // an error only when the file cannot be read or is not valid YAML. A missing
