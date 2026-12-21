@@ -280,6 +280,7 @@ margin: 24
 padding: 24
 show-cmd: true
 no-shadow: false
+label: "$ "
 filename: "{command}_%Y-%m-%d_%H-%M-%S.png"
 ```
 

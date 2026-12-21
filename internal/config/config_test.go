@@ -39,6 +39,7 @@ func newFlags() *pflag.FlagSet {
 	fs.Int("margin", 48, "")
 	fs.Int("padding", 24, "")
 	fs.Bool("no-shadow", false, "")
+	fs.String("label", "", "")
 	fs.String("filename", "out.png", "")
 	return fs
 }
@@ -53,7 +54,7 @@ func writeConfig(t *testing.T, content string) string {
 }
 
 func TestConfigAppliesToUnsetFlags(t *testing.T) {
-	path := writeConfig(t, "columns: 120\nmargin: 10\nno-shadow: true\nfilename: shot.png\n")
+	path := writeConfig(t, "columns: 120\nmargin: 10\nno-shadow: true\nlabel: \"$ \"\nfilename: shot.png\n")
 
 	cfg, warnings, err := config.Load(path)
 	if err != nil {
@@ -79,6 +80,9 @@ func TestConfigAppliesToUnsetFlags(t *testing.T) {
 	}
 	if got, _ := fs.GetString("filename"); got != "shot.png" {
 		t.Errorf("filename = %q, want shot.png", got)
+	}
+	if got, _ := fs.GetString("label"); got != "$ " {
+		t.Errorf("label = %q, want %q", got, "$ ")
 	}
 	// padding not in file: keeps its built-in default
 	if got, _ := fs.GetInt("padding"); got != 24 {

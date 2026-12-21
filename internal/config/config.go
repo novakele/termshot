@@ -49,6 +49,7 @@ type Config struct {
 	NoDecoration *bool   `yaml:"no-decoration"`
 	NoShadow     *bool   `yaml:"no-shadow"`
 	ClipCanvas   *bool   `yaml:"clip-canvas"`
+	Label        *string `yaml:"label"`
 	Filename     *string `yaml:"filename"`
 	Theme        *string `yaml:"theme"`
 }
@@ -57,7 +58,7 @@ type Config struct {
 var knownKeys = map[string]struct{}{
 	"columns": {}, "fit-width": {}, "margin": {}, "padding": {},
 	"show-cmd": {}, "no-decoration": {}, "no-shadow": {}, "clip-canvas": {},
-	"filename": {}, "theme": {},
+	"label": {}, "filename": {}, "theme": {},
 }
 
 // DefaultPath returns the config file location to use when none is given on
@@ -135,6 +136,7 @@ func (c *Config) ApplyTo(flags *pflag.FlagSet) error {
 		{"no-decoration", boolVal(c.NoDecoration), c.NoDecoration != nil},
 		{"no-shadow", boolVal(c.NoShadow), c.NoShadow != nil},
 		{"clip-canvas", boolVal(c.ClipCanvas), c.ClipCanvas != nil},
+		{"label", strVal(c.Label), c.Label != nil},
 		{"filename", strVal(c.Filename), c.Filename != nil},
 		{"theme", strVal(c.Theme), c.Theme != nil},
 	}
